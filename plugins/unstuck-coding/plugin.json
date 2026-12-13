@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "unstuck-coding",
+  "version": "0.6.0",
+  "description": "Agent skills that keep code changes from getting stuck: actionable reports, knowledge placement, test design, and commit messages.",
+  "author": {
+    "name": "halqme",
+    "url": "https://github.com/halqme"
+  },
+  "homepage": "https://github.com/halqme/plugins/tree/main/plugins/unstuck-coding",
+  "repository": "https://github.com/halqme/plugins",
+  "license": "MIT",
+  "keywords": ["skills", "coding", "testing", "git", "documentation"],
+  "extensions": {
+    "io.github.halqme.plugins": {
+      "category": "Coding"
+    }
+  }
+}

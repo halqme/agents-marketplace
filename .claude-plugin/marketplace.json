@@ -31,14 +31,28 @@
       "source": "./plugins/linear-accelerator"
     },
     {
-      "name": "unstuck",
-      "version": "0.5.0",
-      "description": "Agent skills that keep writing and code changes from getting stuck: paragraph writing, factual writing, natural Japanese, actionable reports, knowledge placement, test design, and commit messages.",
+      "name": "unstuck-coding",
+      "version": "0.6.0",
+      "description": "Agent skills that keep code changes from getting stuck: actionable reports, knowledge placement, test design, and commit messages.",
       "author": {
         "name": "halqme",
         "url": "https://github.com/halqme"
       },
-      "homepage": "https://github.com/halqme/plugins/tree/main/plugins/unstuck",
+      "homepage": "https://github.com/halqme/plugins/tree/main/plugins/unstuck-coding",
+      "repository": "https://github.com/halqme/plugins",
+      "license": "MIT",
+      "keywords": ["skills", "coding", "testing", "git", "documentation"],
+      "source": "./plugins/unstuck-coding"
+    },
+    {
+      "name": "unstuck-writing",
+      "version": "0.6.0",
+      "description": "Agent skills that keep prose from getting stuck: paragraph writing, factual writing, and natural Japanese.",
+      "author": {
+        "name": "halqme",
+        "url": "https://github.com/halqme"
+      },
+      "homepage": "https://github.com/halqme/plugins/tree/main/plugins/unstuck-writing",
       "repository": "https://github.com/halqme/plugins",
       "license": "MIT",
       "keywords": [
@@ -47,12 +61,9 @@
         "japanese",
         "paragraph-writing",
         "prose",
-        "technical-writing",
-        "testing",
-        "git",
-        "documentation"
+        "technical-writing"
       ],
-      "source": "./plugins/unstuck"
+      "source": "./plugins/unstuck-writing"
     }
   ]
 }

@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "unstuck",
-  "version": "0.5.0",
-  "description": "Agent skills that keep writing and code changes from getting stuck: paragraph writing, factual writing, natural Japanese, actionable reports, knowledge placement, test design, and commit messages.",
+  "name": "unstuck-writing",
+  "version": "0.6.0",
+  "description": "Agent skills that keep prose from getting stuck: paragraph writing, factual writing, and natural Japanese.",
   "author": {
     "name": "halqme",
     "url": "https://github.com/halqme"
   },
-  "homepage": "https://github.com/halqme/plugins/tree/main/plugins/unstuck",
+  "homepage": "https://github.com/halqme/plugins/tree/main/plugins/unstuck-writing",
   "repository": "https://github.com/halqme/plugins",
   "license": "MIT",
   "keywords": [
@@ -16,10 +16,7 @@
     "japanese",
     "paragraph-writing",
     "prose",
-    "technical-writing",
-    "testing",
-    "git",
-    "documentation"
+    "technical-writing"
   ],
   "extensions": {
     "io.github.halqme.plugins": {
