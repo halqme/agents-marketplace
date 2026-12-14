@@ -15,7 +15,7 @@ The writing skills include `references/` for supporting material.
 
 ## Close-reading MCP server
 
-The plugin also starts `close-reading`, an MCP server under [`mcp/`](mcp/) that makes the agent read a text one sentence at a time. It splits the text into sentence and paragraph units, hands them out one by one, and accepts a unit only after the agent has written what it means: a plain restatement of each sentence, a meaning for each content word, and the point of each paragraph. The report comes out only when every unit is judged. The server checks the form of each judgment, never its content.
+The plugin also starts `close-reading`, an MCP server under [`mcp/close-reading/`](mcp/close-reading/) that makes the agent read a text one sentence at a time. It splits the text into sentence and paragraph units, hands them out one by one, and accepts a unit only after the agent has written what it means: a plain restatement of each sentence, a meaning for each content word, and the point of each paragraph. The report comes out only when every unit is judged. The server checks the form of each judgment, never its content.
 
 Run it with `/close-reading <file>`; the agent does not start it on its own, since reading every sentence roughly doubles the cost of a revision. It needs Go on `PATH`; the first start downloads the dependencies and builds the server, which takes a while.
 
