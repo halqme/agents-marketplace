@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -61,6 +62,15 @@ func handOut(l *ledger, b *strings.Builder) {
 	}
 }
 
+// version is the module version go install recorded, or "(devel)" for a
+// local build.
+func version() string {
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(devel)"
+}
+
 func main() {
 	seg, err := newSegmenter()
 	if err != nil {
@@ -68,7 +78,7 @@ func main() {
 	}
 	st := newStore(seg)
 
-	server := mcp.NewServer(&mcp.Implementation{Name: "close-reading", Version: "0.7.0"}, &mcp.ServerOptions{Instructions: instructions})
+	server := mcp.NewServer(&mcp.Implementation{Name: "close-reading", Version: version()}, &mcp.ServerOptions{Instructions: instructions})
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "close_reading_open",

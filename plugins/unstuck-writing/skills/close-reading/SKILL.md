@@ -7,9 +7,7 @@ argument-hint: <file path> [what to do after reading]
 
 # 一文ずつ読む
 
-対象：$ARGUMENTS
-
-文章を、目に付いた箇所や検索で見つけた箇所だけでなく、全文を一文ずつ読む。読むには close-reading の MCP ツールを使う。ツールの一覧に見当たらなければ、ツール検索で `close_reading` を探してから使う。探しても見つからなければ、読み始めずにそのことを利用者に伝える。
+利用者が指定したファイル（または本文）を、目に付いた箇所や検索で見つけた箇所だけでなく、全文を一文ずつ読む。読むには close-reading の MCP ツールを使う。ツールの一覧に見当たらなければ、ツール検索で `close_reading` を探してから使う。探しても見つからなければ、読み始めずにそのことを利用者に伝え、`go install github.com/halqme/plugins/plugins/unstuck-writing/mcp/close-reading@latest` でサーバーを入れてからクライアントを再起動するよう案内する。
 
 ## 手順
 

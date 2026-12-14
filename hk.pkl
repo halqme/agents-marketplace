@@ -8,7 +8,7 @@ steps {
         fix = "scripts/sync.js"
         stage = List(".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json", "README.md")
     }
-    // Go modules inside plugins (MCP servers started with `go run`).
+    // Go modules inside plugins (MCP servers installed with `go install`).
     ["gofmt"] {
         glob = "plugins/*/mcp/**/*.go"
         check = "test -z \"$(gofmt -l {{files}})\""
