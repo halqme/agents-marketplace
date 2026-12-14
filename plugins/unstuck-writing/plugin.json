@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "unstuck-writing",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Agent skills that keep prose from getting stuck: paragraph writing, factual writing, natural Japanese, and close reading.",
   "author": {
     "name": "halqme",

@@ -46,7 +46,7 @@
     },
     {
       "name": "unstuck-writing",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "description": "Agent skills that keep prose from getting stuck: paragraph writing, factual writing, natural Japanese, and close reading.",
       "author": {
         "name": "halqme",
