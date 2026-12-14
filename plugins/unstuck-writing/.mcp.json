@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "close-reading": {
+      "command": "go",
+      "args": ["-C", "${CLAUDE_PLUGIN_ROOT}/mcp", "run", "."]
+    }
+  }
+}
