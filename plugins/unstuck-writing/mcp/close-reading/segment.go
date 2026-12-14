@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/ikawaha/kagome-dict/ipa"
 	"github.com/ikawaha/kagome/v2/tokenizer"
@@ -122,11 +123,15 @@ func isASCIIAlnum(r rune) bool {
 
 var (
 	openers = map[rune]rune{'「': '」', '『': '』', '（': '）', '(': ')', '【': '】', '［': '］', '〔': '〕', '“': '”'}
-	enders  = map[rune]bool{'。': true, '！': true, '？': true, '!': true, '?': true}
+	enders  = map[rune]bool{'。': true, '！': true, '？': true, '!': true, '?': true, '．': true}
+	// abbreviations end in a period that does not end the sentence.
+	abbreviations = []string{"e.g.", "i.e.", "etc.", "vs.", "cf.", "Mr.", "Ms.", "Dr.", "No.", "Fig."}
 )
 
 // splitSentences splits a block at sentence-ending punctuation that is not
-// inside brackets or quotes, so 「〜。」 stays in its sentence.
+// inside brackets or quotes, so 「〜。」 stays in its sentence. A period ends a
+// sentence only before a space and a capital or non-ASCII letter, or at the
+// end, so "v1.2" and "e.g. this" stay whole.
 func splitSentences(text string) []string {
 	var sentences []string
 	var stack []rune
@@ -142,7 +147,14 @@ func splitSentences(text string) []string {
 			stack = stack[:len(stack)-1]
 			continue
 		}
-		if len(stack) > 0 || !enders[r] {
+		if len(stack) > 0 {
+			continue
+		}
+		if r == '.' {
+			if !endsEnglishSentence(runes, i, b.String()) {
+				continue
+			}
+		} else if !enders[r] {
 			continue
 		}
 		// Keep runs like "！？" together.
@@ -158,6 +170,31 @@ func splitSentences(text string) []string {
 		sentences = append(sentences, s)
 	}
 	return sentences
+}
+
+// endsEnglishSentence reports whether the period at runes[i] ends a sentence.
+func endsEnglishSentence(runes []rune, i int, sofar string) bool {
+	if i == 0 || !(unicode.IsLetter(runes[i-1]) || unicode.IsDigit(runes[i-1]) || strings.ContainsRune(`)"'`, runes[i-1])) {
+		return false
+	}
+	for _, a := range abbreviations {
+		if before, ok := strings.CutSuffix(sofar, a); ok {
+			if r, _ := utf8.DecodeLastRuneInString(before); !unicode.IsLetter(r) {
+				return false
+			}
+		}
+	}
+	j := i + 1
+	if j == len(runes) {
+		return true
+	}
+	if !unicode.IsSpace(runes[j]) {
+		return false
+	}
+	for j < len(runes) && unicode.IsSpace(runes[j]) {
+		j++
+	}
+	return j == len(runes) || unicode.IsUpper(runes[j]) || runes[j] > unicode.MaxASCII
 }
 
 // segmenter picks out the words whose meaning the reader must write down and

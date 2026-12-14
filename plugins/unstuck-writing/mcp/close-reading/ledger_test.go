@@ -14,6 +14,14 @@ func TestSplitSentencesKeepsQuotedEndings(t *testing.T) {
 	}
 }
 
+func TestSplitSentencesEnglish(t *testing.T) {
+	got := splitSentences("The agent reads it. Then it writes, e.g. a gloss. 次は v1.2 の版。")
+	want := []string{"The agent reads it.", "Then it writes, e.g. a gloss.", "次は v1.2 の版。"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 func TestSplitParagraphs(t *testing.T) {
 	text := "# 見出し\n\n一行目の文は\n折り返されている。次の文。\n\n- 項目その一\n- 項目その二\n\n```go\nfmt.Println(\"skip。\")\n```\n\n| 列 | 値 |\n| -- | -- |\n| 速度 | 速い |\n"
 	var got [][]string
