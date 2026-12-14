@@ -22,6 +22,7 @@ type unit struct {
 	Text      string
 	Paragraph int      // 1-based
 	Words     []string // sentence units only
+	Refs      []string // sentence units only
 	Prev      string   // neighbouring sentence or paragraph, for context
 	Next      string
 	handed    bool
@@ -34,6 +35,12 @@ type WordMeaning struct {
 	Meaning string `json:"meaning" jsonschema:"what the word means here, in your own words, in the text's language"`
 }
 
+// Referent is what the reader takes a listed reference to stand for.
+type Referent struct {
+	Ref      string `json:"ref" jsonschema:"the reference exactly as listed for the unit"`
+	RefersTo string `json:"refers_to" jsonschema:"what it stands for, written out in full; if the text does not settle it, say so and record an issue"`
+}
+
 // Issue is a problem the reader found in a unit.
 type Issue struct {
 	Quote      string `json:"quote" jsonschema:"the exact span of the unit's text the problem is in"`
@@ -43,9 +50,11 @@ type Issue struct {
 
 // Judgment is what the reader writes for a unit.
 type Judgment struct {
-	Paraphrase string        `json:"paraphrase" jsonschema:"sentence: the sentence restated in plain words; paragraph: the paragraph's point in one sentence"`
+	Paraphrase string        `json:"paraphrase" jsonschema:"sentence: the sentence restated in plain words, with every omitted subject and object and every reference written out; paragraph: the paragraph's point in one sentence"`
+	Subject    string        `json:"subject,omitempty" jsonschema:"sentence only: who or what the main predicate is about (the doer, for an action), named even when the sentence omits it; for a sentence with no predicate, say so"`
 	Link       string        `json:"link,omitempty" jsonschema:"paragraph only: how this paragraph follows from the previous one (not needed for the first paragraph)"`
 	Words      []WordMeaning `json:"words,omitempty" jsonschema:"sentence only: a meaning for every listed word"`
+	Referents  []Referent    `json:"referents,omitempty" jsonschema:"sentence only: what every listed reference stands for"`
 	Issues     []Issue       `json:"issues,omitempty" jsonschema:"problems found; leave empty when the unit reads well"`
 }
 
@@ -95,7 +104,8 @@ func (s *store) open(source, text string) (*ledger, error) {
 	for p, sentences := range paragraphs {
 		for _, text := range sentences {
 			sentenceCount++
-			u := &unit{ID: fmt.Sprintf("s%d", sentenceCount), Kind: sentenceUnit, Text: text, Paragraph: p + 1, Words: s.seg.contentWords(text)}
+			a := s.seg.analyze(text)
+			u := &unit{ID: fmt.Sprintf("s%d", sentenceCount), Kind: sentenceUnit, Text: text, Paragraph: p + 1, Words: a.words, Refs: a.refs}
 			sentenceUnits = append(sentenceUnits, u)
 			l.Units = append(l.Units, u)
 		}
@@ -190,28 +200,22 @@ func (l *ledger) validate(u *unit, j Judgment) []string {
 		if j.Link != "" {
 			problems = append(problems, "link is for paragraph units only")
 		}
-		given := map[string]string{}
+		if normalize(j.Subject) == "" {
+			problems = append(problems, "subject is empty; name who or what the main predicate is about, even when the sentence omits it")
+		}
+		words := map[string]string{}
 		for _, w := range j.Words {
-			given[w.Word] = w.Meaning
+			words[w.Word] = w.Meaning
 		}
-		for _, w := range u.Words {
-			meaning, ok := given[w]
-			switch {
-			case !ok:
-				problems = append(problems, fmt.Sprintf("no meaning for %q", w))
-			case normalize(meaning) == "":
-				problems = append(problems, fmt.Sprintf("empty meaning for %q", w))
-			case normalize(meaning) == normalize(w):
-				problems = append(problems, fmt.Sprintf("meaning for %q only repeats the word", w))
-			}
-			delete(given, w)
+		problems = append(problems, checkCovered(u.Words, words, "meaning", "word")...)
+		refs := map[string]string{}
+		for _, r := range j.Referents {
+			refs[r.Ref] = r.RefersTo
 		}
-		for w := range given {
-			problems = append(problems, fmt.Sprintf("%q is not one of this unit's words", w))
-		}
+		problems = append(problems, checkCovered(u.Refs, refs, "referent", "reference")...)
 	case paragraphUnit:
-		if len(j.Words) > 0 {
-			problems = append(problems, "words are for sentence units only")
+		if len(j.Words) > 0 || len(j.Referents) > 0 || j.Subject != "" {
+			problems = append(problems, "subject, words, and referents are for sentence units only")
 		}
 		if u != l.firstParagraphUnit() && normalize(j.Link) == "" {
 			problems = append(problems, "link is empty; say how this paragraph follows from the previous one")
@@ -228,6 +232,28 @@ func (l *ledger) validate(u *unit, j Judgment) []string {
 		if normalize(issue.Problem) == "" {
 			problems = append(problems, fmt.Sprintf("issue %d has no problem", i+1))
 		}
+	}
+	return problems
+}
+
+// checkCovered checks that every listed item has a non-trivial answer and that
+// no answer is for an item that was not listed.
+func checkCovered(listed []string, given map[string]string, answer, item string) []string {
+	var problems []string
+	for _, w := range listed {
+		a, ok := given[w]
+		switch {
+		case !ok:
+			problems = append(problems, fmt.Sprintf("no %s for %q", answer, w))
+		case normalize(a) == "":
+			problems = append(problems, fmt.Sprintf("empty %s for %q", answer, w))
+		case normalize(a) == normalize(w):
+			problems = append(problems, fmt.Sprintf("%s for %q only repeats it", answer, w))
+		}
+		delete(given, w)
+	}
+	for w := range given {
+		problems = append(problems, fmt.Sprintf("%q is not one of this unit's %ss", w, item))
 	}
 	return problems
 }
@@ -259,16 +285,20 @@ func (u *unit) render() string {
 	}
 	switch u.Kind {
 	case sentenceUnit:
-		if len(u.Words) > 0 {
-			fmt.Fprintf(&b, "words to gloss: %s\n", strings.Join(u.Words, ", "))
-		} else {
-			b.WriteString("words to gloss: (none)\n")
-		}
-		b.WriteString("write: paraphrase (the sentence in plain words), words (a meaning for each listed word as used here), issues\n")
+		fmt.Fprintf(&b, "words to gloss: %s\n", listOrNone(u.Words))
+		fmt.Fprintf(&b, "references to resolve: %s\n", listOrNone(u.Refs))
+		b.WriteString("write: paraphrase (the sentence in plain words, omitted subjects and objects written out), subject (who or what the main predicate is about), words (a meaning for each listed word as used here), referents (what each listed reference stands for), issues\n")
 	case paragraphUnit:
 		b.WriteString("write: paraphrase (the paragraph's point in one sentence), link (how it follows from the previous paragraph), issues\n")
 	}
 	return b.String()
+}
+
+func listOrNone(items []string) string {
+	if len(items) == 0 {
+		return "(none)"
+	}
+	return strings.Join(items, ", ")
 }
 
 // report lists every issue in text order, with each paragraph's point as a
@@ -294,7 +324,10 @@ func (l *ledger) report(full bool) string {
 		}
 		j := u.judgment
 		if full && u.Kind == sentenceUnit {
-			fmt.Fprintf(&b, "- %s: %s\n  - paraphrase: %s\n", u.ID, u.Text, j.Paraphrase)
+			fmt.Fprintf(&b, "- %s: %s\n  - paraphrase: %s\n  - subject: %s\n", u.ID, u.Text, j.Paraphrase, j.Subject)
+			for _, r := range j.Referents {
+				fmt.Fprintf(&b, "  - %s → %s\n", r.Ref, r.RefersTo)
+			}
 			for _, w := range j.Words {
 				fmt.Fprintf(&b, "  - %s: %s\n", w.Word, w.Meaning)
 			}

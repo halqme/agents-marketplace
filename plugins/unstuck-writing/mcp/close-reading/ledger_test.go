@@ -46,7 +46,7 @@ func testSegmenter(t *testing.T) *segmenter {
 
 func TestContentWords(t *testing.T) {
 	seg := testSegmenter(t)
-	got := seg.contentWords("出力品質改善方針の検討で、チェーン上のすべてのホップにシグナルを伝播させる。")
+	got := seg.analyze("出力品質改善方針の検討で、チェーン上のすべてのホップにシグナルを伝播させる。").words
 	// Noun runs, suffixes included, are glossed as one compound.
 	for _, w := range []string{"出力品質改善方針", "検討", "チェーン上", "ホップ", "シグナル", "伝播"} {
 		if !contains(got, w) {
@@ -62,12 +62,36 @@ func TestContentWords(t *testing.T) {
 
 func TestContentWordsSkipsCodeAndURLs(t *testing.T) {
 	seg := testSegmenter(t)
-	got := seg.contentWords("`fetchUser` を https://example.com から呼び出す。")
+	got := seg.analyze("`fetchUser` を https://example.com から呼び出す。").words
 	if strings.Contains(strings.Join(got, ","), "fetch") || strings.Contains(strings.Join(got, ","), "example") {
 		t.Errorf("code or URL leaked into %q", got)
 	}
 	if !contains(got, "呼び出す") {
 		t.Errorf("missing 呼び出す in %q", got)
+	}
+}
+
+func TestReferences(t *testing.T) {
+	seg := testSegmenter(t)
+	a := seg.analyze("それを使うと、この方式ではそのためにこう書く。後者はすでにとても多い。")
+	want := []string{"それ", "この方式", "そのため", "こう", "後者"}
+	if !reflect.DeepEqual(a.refs, want) {
+		t.Errorf("refs: got %q, want %q", a.refs, want)
+	}
+	for _, w := range []string{"方式", "すでに", "とても", "後者"} {
+		if contains(a.words, w) {
+			t.Errorf("unexpected word %q in %q", w, a.words)
+		}
+	}
+}
+
+func TestEnglishTermsAndSentences(t *testing.T) {
+	seg := testSegmenter(t)
+	if a := seg.analyze("Close reading MCP server を使う。"); !contains(a.words, "Close reading MCP server") {
+		t.Errorf("English term split up: %q", a.words)
+	}
+	if a := seg.analyze("The agent writes it."); len(a.words)+len(a.refs) > 0 {
+		t.Errorf("English sentence asked for %q %q", a.words, a.refs)
 	}
 }
 
@@ -112,6 +136,14 @@ func TestNextHandsOutEachUnitOnceThenRepeatsPending(t *testing.T) {
 	}
 }
 
+func referents(u *unit) []Referent {
+	var out []Referent
+	for _, r := range u.Refs {
+		out = append(out, Referent{Ref: r, RefersTo: r + "が指すもの"})
+	}
+	return out
+}
+
 func meanings(u *unit) []WordMeaning {
 	var out []WordMeaning
 	for _, w := range u.Words {
@@ -121,9 +153,10 @@ func meanings(u *unit) []WordMeaning {
 }
 
 func TestValidate(t *testing.T) {
-	l := openTest(t, "システムが負荷を検知する。管理者に通知が届く。\n\n次の段落の文。もう一つの文。")
-	s1, p2 := l.byID["s1"], l.byID["p2"]
-	good := Judgment{Paraphrase: "仕組みが重さに気づく", Words: meanings(s1)}
+	l := openTest(t, "システムが負荷を検知する。管理者に通知が届く。\n\n次の段落の文。それを受けて動く。")
+	s1, s4, p2 := l.byID["s1"], l.byID["s4"], l.byID["p2"]
+	good := Judgment{Paraphrase: "仕組みが重さに気づく", Subject: "システム", Words: meanings(s1)}
+	s4good := Judgment{Paraphrase: "前の文の内容に応じて動く", Subject: "システム", Words: meanings(s4), Referents: referents(s4)}
 
 	tests := []struct {
 		name string
@@ -132,13 +165,17 @@ func TestValidate(t *testing.T) {
 		want string // substring of a problem; "" means accepted
 	}{
 		{"accepted", s1, good, ""},
-		{"empty paraphrase", s1, Judgment{Words: meanings(s1)}, "paraphrase is empty"},
-		{"copied paraphrase", s1, Judgment{Paraphrase: "システムが負荷を検知する", Words: meanings(s1)}, "copies the text"},
-		{"missing word", s1, Judgment{Paraphrase: good.Paraphrase, Words: meanings(s1)[1:]}, "no meaning for"},
-		{"echoed meaning", s1, Judgment{Paraphrase: good.Paraphrase, Words: append(meanings(s1)[1:], WordMeaning{Word: s1.Words[0], Meaning: s1.Words[0]})}, "only repeats the word"},
-		{"extra word", s1, Judgment{Paraphrase: good.Paraphrase, Words: append(meanings(s1), WordMeaning{Word: "架空", Meaning: "ないもの"})}, "not one of this unit's words"},
-		{"quote not in text", s1, Judgment{Paraphrase: good.Paraphrase, Words: meanings(s1), Issues: []Issue{{Quote: "存在しない", Problem: "x"}}}, "not in the unit's text"},
-		{"issue without problem", s1, Judgment{Paraphrase: good.Paraphrase, Words: meanings(s1), Issues: []Issue{{Quote: "負荷"}}}, "has no problem"},
+		{"empty paraphrase", s1, Judgment{Subject: "システム", Words: meanings(s1)}, "paraphrase is empty"},
+		{"copied paraphrase", s1, Judgment{Paraphrase: "システムが負荷を検知する", Subject: "システム", Words: meanings(s1)}, "copies the text"},
+		{"missing subject", s1, Judgment{Paraphrase: good.Paraphrase, Words: meanings(s1)}, "subject is empty"},
+		{"reference accepted", s4, s4good, ""},
+		{"missing referent", s4, Judgment{Paraphrase: s4good.Paraphrase, Subject: "システム", Words: meanings(s4)}, `no referent for "それ"`},
+		{"echoed referent", s4, Judgment{Paraphrase: s4good.Paraphrase, Subject: "システム", Words: meanings(s4), Referents: []Referent{{Ref: "それ", RefersTo: "それ"}}}, "only repeats it"},
+		{"missing word", s1, Judgment{Paraphrase: good.Paraphrase, Subject: good.Subject, Words: meanings(s1)[1:]}, "no meaning for"},
+		{"echoed meaning", s1, Judgment{Paraphrase: good.Paraphrase, Subject: good.Subject, Words: append(meanings(s1)[1:], WordMeaning{Word: s1.Words[0], Meaning: s1.Words[0]})}, "only repeats it"},
+		{"extra word", s1, Judgment{Paraphrase: good.Paraphrase, Subject: good.Subject, Words: append(meanings(s1), WordMeaning{Word: "架空", Meaning: "ないもの"})}, "not one of this unit's words"},
+		{"quote not in text", s1, Judgment{Paraphrase: good.Paraphrase, Subject: good.Subject, Words: meanings(s1), Issues: []Issue{{Quote: "存在しない", Problem: "x"}}}, "not in the unit's text"},
+		{"issue without problem", s1, Judgment{Paraphrase: good.Paraphrase, Subject: good.Subject, Words: meanings(s1), Issues: []Issue{{Quote: "負荷"}}}, "has no problem"},
 		{"second paragraph needs link", p2, Judgment{Paraphrase: "段落の要旨"}, "link is empty"},
 		{"paragraph accepted", p2, Judgment{Paraphrase: "段落の要旨", Link: "前の段落を受けて続ける"}, ""},
 	}
@@ -159,6 +196,9 @@ func TestReportListsIssuesInOrder(t *testing.T) {
 	l := openTest(t, "負荷を検知する。通知が届く。")
 	for _, u := range l.Units {
 		j := Judgment{Paraphrase: "言い換え", Words: meanings(u)}
+		if u.Kind == sentenceUnit {
+			j.Subject = "システム"
+		}
 		if u.ID == "s2" {
 			j.Issues = []Issue{{Quote: "通知", Problem: "誰への通知か分からない", Suggestion: "管理者への通知"}}
 		}

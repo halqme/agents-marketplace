@@ -160,7 +160,8 @@ func splitSentences(text string) []string {
 	return sentences
 }
 
-// segmenter picks out the words whose meaning the reader must write down.
+// segmenter picks out the words whose meaning the reader must write down and
+// the references the reader must resolve.
 type segmenter struct {
 	t *tokenizer.Tokenizer
 }
@@ -176,46 +177,101 @@ func newSegmenter() (*segmenter, error) {
 // lightVerbs are verbs too general to gloss on their own.
 var lightVerbs = map[string]bool{"する": true, "ある": true, "いる": true, "なる": true, "れる": true, "られる": true, "せる": true, "させる": true}
 
-// contentWords returns the sentence's content words in order, without
-// duplicates. Runs of nouns (with a leading prefix) become one compound, so
-// "出力品質改善方針" is glossed as a whole. Verbs and adjectives are listed in
-// their dictionary form.
-func (s *segmenter) contentWords(sentence string) []string {
+// Demonstratives and anaphoric nouns point back (or ahead) to something the
+// reader must recover. IPA tags この/その as 連体詞 and こう/そう as 副詞, so
+// they are listed by surface; pronouns are found by their tag.
+var (
+	demonstrativeDeterminers = map[string]bool{
+		"この": true, "その": true, "あの": true,
+		"こういう": true, "そういう": true, "ああいう": true,
+		"こうした": true, "そうした": true, "ああした": true,
+		"こんな": true, "そんな": true, "あんな": true,
+	}
+	demonstrativeAdverbs = map[string]bool{"こう": true, "そう": true, "ああ": true, "こうして": true, "そうして": true}
+	anaphoricNouns       = map[string]bool{"前者": true, "後者": true, "上記": true, "前述": true, "後述": true, "同様": true}
+)
+
+// analysis is what a sentence asks of the reader.
+type analysis struct {
+	// words are content words to gloss, in order, without duplicates. Runs of
+	// nouns (with a leading prefix) become one compound, so "出力品質改善方針"
+	// is glossed as a whole. Verbs and adjectives are in their dictionary form.
+	// Adverbs are left out: their meaning rarely depends on the sentence.
+	words []string
+	// refs are demonstratives, pronouns, and anaphoric nouns, each to be
+	// resolved to what it stands for. A determiner takes the nouns after it,
+	// so "その方式" and "そのため" are each one reference.
+	refs []string
+}
+
+func (s *segmenter) analyze(sentence string) analysis {
+	var a analysis
+	if !hasJapanese(sentence) {
+		// An English sentence is checked through its paraphrase alone.
+		return a
+	}
 	text := urlPattern.ReplaceAllString(inlineCode.ReplaceAllString(sentence, " "), " ")
 	tokens := s.t.Tokenize(text)
 
-	var words []string
-	seen := map[string]bool{}
-	add := func(w string) {
+	seenWord, seenRef := map[string]bool{}, map[string]bool{}
+	addWord := func(w string) {
 		w = strings.TrimSpace(w)
-		if w == "" || seen[w] || !hasLetter(w) {
-			return
+		if w != "" && !seenWord[w] && hasLetter(w) {
+			seenWord[w] = true
+			a.words = append(a.words, w)
 		}
-		seen[w] = true
-		words = append(words, w)
+	}
+	addRef := func(r string) {
+		r = strings.TrimSpace(r)
+		if r != "" && !seenRef[r] {
+			seenRef[r] = true
+			a.refs = append(a.refs, r)
+		}
 	}
 
 	var compound strings.Builder
 	compoundHasHead := false
+	inRef := false // the compound began with a demonstrative determiner
 	flush := func() {
-		if compoundHasHead {
-			add(compound.String())
+		switch {
+		case inRef:
+			addRef(compound.String())
+		case compoundHasHead:
+			if anaphoricNouns[compound.String()] {
+				addRef(compound.String())
+			} else {
+				addWord(compound.String())
+			}
 		}
 		compound.Reset()
 		compoundHasHead = false
+		inRef = false
 	}
 
-	for _, tok := range tokens {
+	for i, tok := range tokens {
 		pos := tok.POS()
 		major, sub := at(pos, 0), at(pos, 1)
 		switch {
+		case major == "連体詞" && demonstrativeDeterminers[tok.Surface]:
+			flush()
+			compound.WriteString(tok.Surface)
+			inRef = true
+		case major == "名詞" && sub == "代名詞":
+			flush()
+			addRef(tok.Surface)
+		case inRef && major == "名詞":
+			// "その" takes the nouns after it, 非自立 ones such as ため included.
+			compound.WriteString(tok.Surface)
 		case major == "接頭詞":
 			compound.WriteString(tok.Surface)
-		case major == "名詞" && sub != "非自立" && sub != "代名詞":
+		case major == "名詞" && sub != "非自立":
 			compound.WriteString(tok.Surface)
 			if sub != "数" && sub != "接尾" {
 				compoundHasHead = true
 			}
+		case tok.Surface == " " && compoundHasHead && isASCIIWord(compound.String()) && i+1 < len(tokens) && isASCIIWord(tokens[i+1].Surface):
+			// "MCP server" in Japanese prose is one term.
+			compound.WriteString(" ")
 		default:
 			flush()
 			base, ok := tok.BaseForm()
@@ -223,17 +279,17 @@ func (s *segmenter) contentWords(sentence string) []string {
 				base = tok.Surface
 			}
 			switch {
+			case major == "副詞" && demonstrativeAdverbs[tok.Surface]:
+				addRef(tok.Surface)
 			case major == "動詞" && sub == "自立" && !lightVerbs[base]:
-				add(base)
+				addWord(base)
 			case major == "形容詞" && sub == "自立":
-				add(base)
-			case major == "副詞":
-				add(base)
+				addWord(base)
 			}
 		}
 	}
 	flush()
-	return words
+	return a
 }
 
 func at(fields []string, i int) string {
@@ -246,6 +302,31 @@ func at(fields []string, i int) string {
 func hasLetter(s string) bool {
 	for _, r := range s {
 		if unicode.IsLetter(r) {
+			return true
+		}
+	}
+	return false
+}
+
+// isASCIIWord reports whether s ends in an ASCII letter or digit and has no
+// Japanese, so it can join an English multi-word term.
+func isASCIIWord(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r >= unicode.MaxASCII {
+			return false
+		}
+	}
+	r := []rune(s)
+	return isASCIIAlnum(r[len(r)-1])
+}
+
+// hasJapanese reports whether s has any kana or kanji.
+func hasJapanese(s string) bool {
+	for _, r := range s {
+		if unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Han) {
 			return true
 		}
 	}

@@ -18,7 +18,7 @@ import (
 
 const instructions = `Close reading for prose under review. Open a ledger for the text, then judge every unit the server hands you, in order, until none are left. Only then does the report come out.
 
-A unit is judged by writing what it means before saying what is wrong with it: a plain restatement of each sentence and a meaning for each listed word; the point of each paragraph and how it follows from the one before. A restatement that comes out two ways, drifts from the text, or needs words the text does not have is the evidence of a problem; record it as an issue quoting the exact span.
+A unit is judged by writing what it means before saying what is wrong with it: a plain restatement of each sentence with its omitted subject named, what each listed reference (これ, その方式, そう) stands for, and a meaning for each listed word; the point of each paragraph and how it follows from the one before. A restatement that comes out two ways, drifts from the text, or needs words the text does not have is the evidence of a problem; record it as an issue quoting the exact span.
 
 Judging is not editing. Do not rewrite the text while reading; use the report afterwards. With subagents, several readers may call close_reading_next on the same ledger; each gets a different unit.`
 
@@ -129,10 +129,10 @@ func main() {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "close_reading_judge",
 		Description: `Record your reading of a unit and receive the next one.
-Sentence unit: paraphrase = the sentence restated in plain words; words = a meaning for every listed word, as used in this sentence.
+Sentence unit: paraphrase = the sentence restated in plain words, omitted subjects and objects written out; subject = who or what the main predicate is about; referents = what every listed reference stands for; words = a meaning for every listed word, as used in this sentence.
 Paragraph unit: paraphrase = the paragraph's point in one sentence; link = how it follows from the previous paragraph.
 issues = what a reader would misread or fail to recover, each quoting the exact span. Leave issues empty when the unit reads well.
-A judgment with missing words, a copied paraphrase, or a quote not in the text is rejected with the reasons. Judging a unit again replaces the earlier judgment.`,
+A judgment with a missing subject, reference, or word, a copied paraphrase, or a quote not in the text is rejected with the reasons. Judging a unit again replaces the earlier judgment.`,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in judgeInput) (*mcp.CallToolResult, any, error) {
 		st.mu.Lock()
 		defer st.mu.Unlock()
