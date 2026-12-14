@@ -1,6 +1,6 @@
 ---
 name: coordinate-in-linear
-description: Use at the start of any non-trivial task when Linear tools are available, whenever work is tied to a document, an issue, or a PR, whenever you are about to record plans, decisions, progress, or a handoff, and when someone asks to set up or rebuild how agents work in their Linear workspace. Linear documents hold the rules for working here and, by default, the state of work; an issue is the exception, for work that needs open tracking; this skill only tells you where to read them.
+description: Use at the start of any non-trivial task when Linear tools are available, whenever work is tied to a document, an issue, or a PR, whenever you are about to record a design, decisions, or open questions, and when someone asks to set up or rebuild how agents work in their Linear workspace. Linear documents hold the rules for working here and, by default, the state of work; an issue is the exception, for work that needs open tracking; this skill only tells you where to read them.
 ---
 
 # Coordinate in Linear
@@ -41,8 +41,8 @@ GitLab issues, …); the rules say which.
 `references/starter.md`. If nobody asked, first say that none exists and offer to
 set one up. Create or change nothing in Linear without a yes.
 
-Until you have read the context document, hold to this much: record plans, decisions,
-and progress in a document, not in an issue and not in the repository. Do not create
+Until you have read the context document, hold to this much: record the design, decisions,
+and open questions in a document, not in an issue and not in the repository. Do not create
 an issue until the context document — or the user — calls for one. If no document is
 accessible, say so and keep the record in the conversation until the rules can be read.
 

@@ -5,7 +5,7 @@ alwaysApply: true
 
 When Linear tools are available, use the `coordinate-in-linear` skill: at the start of
 the session, read the Linear context document (the one AGENTS.md names, or "Agent
-Shared Context") and follow it. Plans, decisions, progress, and handoffs go in the
+Shared Context") and follow it. The design, decisions, references, and open questions go in the
 relevant Linear document, not in this repository. Do not create an issue for them
 until the context document — or the user — calls for one.
 Git never points to Linear: no Linear URL, issue ID, or document title in commits,

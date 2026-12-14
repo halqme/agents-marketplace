@@ -102,7 +102,7 @@ by default — the state of work: where agents hand work to each other and where
 people decide. An issue is the exception: it is created only for promoted work —
 where external users or developers need open tracking and a PR description alone is
 not enough, where the user asks for one, or where this document calls for one. It
-is not the default place to record a team's own plans, decisions, or progress.
+is not the default place to record a team's own design or decisions.
 
 ### Where issues live
 
@@ -137,8 +137,9 @@ The only hard rules. Everything else is your judgment.
 
 _Number only the chosen rules._
 
-1. **Documents hold the state of work; the repository holds the code.** Why, plans,
-   decisions, progress, follow-ups, and handoffs go in the relevant Linear document
+1. **Documents hold the design; the repository holds the code.** Why, the design,
+   decisions and the alternatives rejected, references, open questions, and
+   follow-ups go in the relevant Linear document
    — never in commits, files in the repository, or a PR body as their only record.
    See _Where things live_. An issue is not the default record of work. Create one
    only for promoted work: external users or developers need to track it openly (a
@@ -172,7 +173,11 @@ Use these to decide everything the rules do not cover.
 
 - Write so that an agent with no chat history can continue from these documents
   alone — and from the promoted issue or PR too, when one exists.
-- Keep the document that holds the work the current truth. A promoted issue
+- Keep the document that holds the work the current truth. Write it as a design
+  document and reference that someone can read cold: what it is, how it works, why
+  it is this way, what was rejected, how to use and verify it, what is still open.
+  Edit it in place when the design changes. It is not a work log: no progress
+  reports, session summaries, run logs, or accounts of what you did. A promoted issue
   describes the piece that needs open tracking. In Linear it links back to the
   document rather than restating diverging state; in the repository's tracker it
   states what outside readers need and links nowhere in Linear. Comments on either
@@ -180,8 +185,10 @@ Use these to decide everything the rules do not cover.
 - _(Unless "People close issues" was chosen)_ When work with a promoted issue is
   done, close the issue with a last comment that says what was done and where (PR,
   commit, document), so the closed issue still explains itself.
-- Don't copy into documents what Linear or the tracker can tell you itself — labels,
-  statuses, teams, who is on what. Ask it when you need it. Copies go stale.
+- Don't copy into documents what Linear, the tracker, or Git can tell you itself —
+  labels, statuses, teams, who is on what; which commits exist, whether work is
+  committed, pushed, or merged, what a diff changed. Ask them when you need it.
+  Copies go stale.
 - How you work is up to you. If you find a better way, add it to _Practices_.
 - If a rule gets in the way of the intent, say so in the relevant document — or on
   the promoted issue, when one exists — and propose a change to this document. Do
@@ -191,7 +198,7 @@ Use these to decide everything the rules do not cover.
 
 <Language for text people read (documents, decision requests, summaries, and any
 promoted issue descriptions)>.
-<Language for everything else (handoffs, labels if used)>.
+<Language for everything else (Agent notes, labels if used)>.
 
 ### Narrower context
 
@@ -238,7 +245,7 @@ the document or override it.
 - PR description: what a reviewer needs, with no Linear link or ID (and the
   repository-tracker issue, when one exists). The document links to the PR instead.
   A PR description alone can be enough for a simple feature
-  improvement; do not leave plans, follow-ups, or handoffs that must outlive the PR
+  improvement; do not leave design, decisions, or follow-ups that must outlive the PR
   only in the PR body.
 - No PLAN.md / TODO.md / NOTES.md / decision records in the repository. TODOs in code
   describe the follow-up in words, or name a repository-tracker issue when the work
@@ -263,17 +270,10 @@ the decision log.
 ### Picking up work
 
 Read the relevant document — its description or current sections, every comment, and
-any linked documents, PR, or promoted issue — before starting; the newest handoff is
-usually the best starting point. If the document, PR, or promoted issue shows recent
+any linked documents, PR, or promoted issue — before starting. Check Git for what has
+already landed. If the document, PR, or promoted issue shows recent
 work by someone else (a fresh comment, an open PR, an in-progress status), ask there
 before taking it over.
-
-### Handing off
-
-When your session, context, or usage may run out, write a short handoff in the
-relevant document early rather than a perfect one late: where things stand, what is
-done (with links), what to do next in order, how to verify, what cost you time. Push
-work in progress if allowed; otherwise say where it is.
 
 ### Spinning off
 
