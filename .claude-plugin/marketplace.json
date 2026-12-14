@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "linear-accelerator",
-      "version": "0.6.1",
+      "version": "0.7.0",
       "description": "Linear as the single source of truth for agents and humans. A thin pointer: the rules live in Linear documents that the team keeps current.",
       "author": {
         "name": "halqme",
