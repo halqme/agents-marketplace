@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"runtime/debug"
 	"strings"
 
@@ -19,6 +20,8 @@ import (
 const instructions = `Close reading for prose under review. Open a ledger for the text, then judge every unit the server hands you, in order, until none are left. Only then does the report come out.
 
 A unit is judged by writing what it means before saying what is wrong with it: a plain restatement of each sentence with its omitted subject named, what each listed reference (これ, その方式, そう) stands for, and a meaning for each listed word; the point of each paragraph and how it follows from the one before. A restatement that comes out two ways, drifts from the text, or needs words the text does not have is the evidence of a problem; record it as an issue quoting the exact span.
+
+Ledgers are saved as they are judged; opening the same text again resumes its ledger.
 
 Judging is not editing. Do not rewrite the text while reading; use the report afterwards. With subagents, several readers may call close_reading_next on the same ledger; each gets a different unit.`
 
@@ -71,18 +74,30 @@ func version() string {
 	return "(devel)"
 }
 
+// ledgerDir is where ledgers are saved, or "" to keep them in memory only.
+func ledgerDir() string {
+	if dir := os.Getenv("CLOSE_READING_DIR"); dir != "" {
+		return dir
+	}
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(cache, "close-reading")
+}
+
 func main() {
 	seg, err := newSegmenter()
 	if err != nil {
 		log.Fatalf("load dictionary: %v", err)
 	}
-	st := newStore(seg)
+	st := newStore(seg, ledgerDir())
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "close-reading", Version: version()}, &mcp.ServerOptions{Instructions: instructions})
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "close_reading_open",
-		Description: "Open a close-reading ledger for a text (a file path or the text itself). Splits it into sentence units and paragraph units and hands out the first unit. Fenced code is skipped.",
+		Description: "Open a close-reading ledger for a text (a file path or the text itself). Splits it into sentence units and paragraph units and hands out the first unit. Fenced code is skipped. Opening a text that already has a ledger resumes it.",
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in openInput) (*mcp.CallToolResult, any, error) {
 		source, body := in.Path, in.Text
 		switch {
@@ -99,14 +114,18 @@ func main() {
 		default:
 			return failure("give path or text"), nil, nil
 		}
-		l, err := st.open(source, body)
+		l, resumed, err := st.open(source, body)
 		if err != nil {
 			return failure(err.Error()), nil, nil
 		}
 		st.mu.Lock()
 		defer st.mu.Unlock()
 		var b strings.Builder
-		fmt.Fprintf(&b, "ledger: %s\n", l.ID)
+		fmt.Fprintf(&b, "ledger: %s", l.ID)
+		if resumed {
+			b.WriteString(" (resumed)")
+		}
+		b.WriteString("\n")
 		handOut(l, &b)
 		return text(b.String()), nil, nil
 	})
@@ -148,7 +167,12 @@ A judgment with a missing subject, reference, or word, a copied paraphrase, or a
 			return failure(fmt.Sprintf("judgment for %s rejected:\n- %s\n\n%s", u.ID, strings.Join(problems, "\n- "), u.render())), nil, nil
 		}
 		j := in.Judgment
-		u.judgment = &j
+		previous := u.Judgment
+		u.Judgment = &j
+		if err := st.save(l); err != nil {
+			u.Judgment = previous
+			return failure(fmt.Sprintf("could not save the ledger: %v", err)), nil, nil
+		}
 		var b strings.Builder
 		fmt.Fprintf(&b, "recorded %s. ", u.ID)
 		handOut(l, &b)

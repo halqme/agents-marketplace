@@ -19,6 +19,8 @@ argument-hint: <file path> [what to do after reading]
    - 問題がなければ、指摘は空でよい。指摘を作るために粗を探さない。
 3. 全単位を判定したら、`close_reading_report` で報告を受け取る。
 
+台帳は判定のたびに保存される。途中で止まったら、同じ対象で `close_reading_open` を呼べば続きから再開する。
+
 読んでいる間は文章を直さない。長い文章は、サブエージェントに分担させてよい。各サブエージェントは同じ台帳で `close_reading_next` を呼び、別々の単位を受け取る。
 
 ## 読んだ後

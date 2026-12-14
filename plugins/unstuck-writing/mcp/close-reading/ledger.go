@@ -1,9 +1,17 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 )
 
@@ -17,16 +25,16 @@ const (
 // unit is one thing the reader must judge: a sentence, or a paragraph after
 // all of its sentences.
 type unit struct {
-	ID        string
-	Kind      unitKind
-	Text      string
-	Paragraph int      // 1-based
-	Words     []string // sentence units only
-	Refs      []string // sentence units only
-	Prev      string   // neighbouring sentence or paragraph, for context
-	Next      string
+	ID        string    `json:"id"`
+	Kind      unitKind  `json:"kind"`
+	Text      string    `json:"text"`
+	Paragraph int       `json:"paragraph"`       // 1-based
+	Words     []string  `json:"words,omitempty"` // sentence units only
+	Refs      []string  `json:"refs,omitempty"`  // sentence units only
+	Prev      string    `json:"prev,omitempty"`  // neighbouring sentence or paragraph, for context
+	Next      string    `json:"next,omitempty"`
+	Judgment  *Judgment `json:"judgment,omitempty"`
 	handed    bool
-	judgment  *Judgment
 }
 
 // WordMeaning is the reader's gloss of one listed word.
@@ -59,30 +67,62 @@ type Judgment struct {
 }
 
 type ledger struct {
-	ID     string
-	Source string
-	Units  []*unit
+	ID     string  `json:"id"`
+	Source string  `json:"source"`
+	Units  []*unit `json:"units"`
 	byID   map[string]*unit
 }
 
+func (l *ledger) index() {
+	l.byID = map[string]*unit{}
+	for _, u := range l.Units {
+		l.byID[u.ID] = u
+	}
+}
+
+// store keeps ledgers in memory and, when dir is set, as one JSON file each,
+// so a restarted server resumes where the reading stopped.
 type store struct {
 	mu      sync.Mutex
 	seg     *segmenter
+	dir     string
 	ledgers map[string]*ledger
-	nextID  int
 }
 
-func newStore(seg *segmenter) *store {
-	return &store{seg: seg, ledgers: map[string]*ledger{}}
+// ledgerTTL is how long an untouched ledger file is kept.
+const ledgerTTL = 30 * 24 * time.Hour
+
+func newStore(seg *segmenter, dir string) *store {
+	s := &store{seg: seg, dir: dir, ledgers: map[string]*ledger{}}
+	if dir != "" {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > ledgerTTL {
+				os.Remove(filepath.Join(dir, e.Name()))
+			}
+		}
+	}
+	return s
 }
 
-// open builds a ledger: each paragraph's sentences, then the paragraph itself
+// ledgerID names a ledger after its source and text, so opening the same text
+// again resumes the same ledger.
+func ledgerID(source, text string) string {
+	sum := sha256.Sum256([]byte(source + "\x00" + text))
+	return "L" + hex.EncodeToString(sum[:6])
+}
+
+// open returns the ledger for the text, resuming a saved one when it exists.
+// A new ledger holds each paragraph's sentences, then the paragraph itself
 // when it has more than one sentence.
-func (s *store) open(source, text string) (*ledger, error) {
+func (s *store) open(source, text string) (l *ledger, resumed bool, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.nextID++
-	l := &ledger{ID: fmt.Sprintf("L%d", s.nextID), Source: source, byID: map[string]*unit{}}
+	id := ledgerID(source, text)
+	if l, err := s.get(id); err == nil {
+		return l, true, nil
+	}
+	l = &ledger{ID: id, Source: source}
 
 	var paragraphs [][]string
 	for _, blocks := range splitParagraphs(text) {
@@ -95,7 +135,7 @@ func (s *store) open(source, text string) (*ledger, error) {
 		}
 	}
 	if len(paragraphs) == 0 {
-		return nil, fmt.Errorf("no prose found to read")
+		return nil, false, fmt.Errorf("no prose found to read")
 	}
 
 	var sentenceUnits []*unit
@@ -117,11 +157,12 @@ func (s *store) open(source, text string) (*ledger, error) {
 	}
 	link(sentenceUnits)
 	link(paragraphUnits)
-	for _, u := range l.Units {
-		l.byID[u.ID] = u
-	}
+	l.index()
 	s.ledgers[l.ID] = l
-	return l, nil
+	if err := s.save(l); err != nil {
+		return nil, false, err
+	}
+	return l, false, nil
 }
 
 func link(units []*unit) {
@@ -135,12 +176,58 @@ func link(units []*unit) {
 	}
 }
 
+// get returns a ledger from memory, or loads it from disk.
 func (s *store) get(id string) (*ledger, error) {
-	l, ok := s.ledgers[id]
-	if !ok {
-		return nil, fmt.Errorf("unknown ledger %q; call close_reading_open first", id)
+	if l, ok := s.ledgers[id]; ok {
+		return l, nil
 	}
-	return l, nil
+	if s.dir != "" && !strings.ContainsAny(id, `/\.`) {
+		data, err := os.ReadFile(s.path(id))
+		if err == nil {
+			var l ledger
+			if err := json.Unmarshal(data, &l); err != nil {
+				return nil, fmt.Errorf("ledger %s is unreadable: %w", id, err)
+			}
+			l.index()
+			s.ledgers[id] = &l
+			return &l, nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+	}
+	return nil, fmt.Errorf("unknown ledger %q; call close_reading_open first", id)
+}
+
+func (s *store) path(id string) string {
+	return filepath.Join(s.dir, id+".json")
+}
+
+// save writes the ledger to disk, replacing the earlier copy atomically.
+func (s *store) save(l *ledger) error {
+	if s.dir == "" {
+		return nil
+	}
+	data, err := json.Marshal(l)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(s.dir, 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(s.dir, l.ID+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), s.path(l.ID))
 }
 
 // next hands out the first pending unit nobody has been handed yet, so
@@ -149,7 +236,7 @@ func (s *store) get(id string) (*ledger, error) {
 func (l *ledger) next() *unit {
 	var firstPending *unit
 	for _, u := range l.Units {
-		if u.judgment != nil {
+		if u.Judgment != nil {
 			continue
 		}
 		if !u.handed {
@@ -166,7 +253,7 @@ func (l *ledger) next() *unit {
 func (l *ledger) pending() []*unit {
 	var out []*unit
 	for _, u := range l.Units {
-		if u.judgment == nil {
+		if u.Judgment == nil {
 			out = append(out, u)
 		}
 	}
@@ -313,16 +400,16 @@ func (l *ledger) report(full bool) string {
 			paragraph = u.Paragraph
 			fmt.Fprintf(&b, "## Paragraph %d\n\n", paragraph)
 			if p, ok := l.byID[fmt.Sprintf("p%d", paragraph)]; ok {
-				fmt.Fprintf(&b, "Point: %s\n", p.judgment.Paraphrase)
-				if p.judgment.Link != "" {
-					fmt.Fprintf(&b, "Link: %s\n", p.judgment.Link)
+				fmt.Fprintf(&b, "Point: %s\n", p.Judgment.Paraphrase)
+				if p.Judgment.Link != "" {
+					fmt.Fprintf(&b, "Link: %s\n", p.Judgment.Link)
 				}
 				b.WriteString("\n")
 			} else {
 				fmt.Fprintf(&b, "Text: %s\n\n", u.Text)
 			}
 		}
-		j := u.judgment
+		j := u.Judgment
 		if full && u.Kind == sentenceUnit {
 			fmt.Fprintf(&b, "- %s: %s\n  - paraphrase: %s\n  - subject: %s\n", u.ID, u.Text, j.Paraphrase, j.Subject)
 			for _, r := range j.Referents {

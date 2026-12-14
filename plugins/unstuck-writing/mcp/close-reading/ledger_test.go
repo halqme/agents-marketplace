@@ -114,7 +114,7 @@ func contains(list []string, s string) bool {
 
 func openTest(t *testing.T, text string) *ledger {
 	t.Helper()
-	l, err := newStore(testSegmenter(t)).open("(test)", text)
+	l, _, err := newStore(testSegmenter(t), "").open("(test)", text)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestReportListsIssuesInOrder(t *testing.T) {
 		if problems := l.validate(u, j); len(problems) > 0 {
 			t.Fatalf("%s: %v", u.ID, problems)
 		}
-		u.judgment = &j
+		u.Judgment = &j
 	}
 	got := l.report(false)
 	if !strings.Contains(got, "- [s2] 「通知」: 誰への通知か分からない → 管理者への通知") {
@@ -221,5 +221,32 @@ func TestReportListsIssuesInOrder(t *testing.T) {
 	}
 	if !strings.Contains(got, "3 units, 1 issues.") {
 		t.Errorf("summary missing from report:\n%s", got)
+	}
+}
+
+func TestReopenResumesSavedLedger(t *testing.T) {
+	dir, seg := t.TempDir(), testSegmenter(t)
+	text := "負荷を検知する。通知が届く。"
+	l, resumed, err := newStore(seg, dir).open("a.md", text)
+	if err != nil || resumed {
+		t.Fatalf("open: resumed=%v err=%v", resumed, err)
+	}
+	st := newStore(seg, dir)
+	u := l.byID["s1"]
+	u.Judgment = &Judgment{Paraphrase: "重さに気づく", Subject: "システム", Words: meanings(u)}
+	if err := st.save(l); err != nil {
+		t.Fatal(err)
+	}
+
+	// A new store stands in for a restarted server.
+	again, resumed, err := newStore(seg, dir).open("a.md", text)
+	if err != nil || !resumed || again.ID != l.ID {
+		t.Fatalf("reopen: id=%s resumed=%v err=%v", again.ID, resumed, err)
+	}
+	if again.byID["s1"].Judgment == nil || again.byID["s2"].Judgment != nil {
+		t.Errorf("judgments not restored: %v", again.progress())
+	}
+	if other, _, _ := newStore(seg, dir).open("a.md", text+"追記。"); other.ID == l.ID {
+		t.Errorf("changed text reused ledger %s", l.ID)
 	}
 }
