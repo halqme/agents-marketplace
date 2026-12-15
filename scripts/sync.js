@@ -63,7 +63,8 @@ const EXTENSION = "io.github.halqme.halqme-plugins";
 const marketplace = {
   name: "halqme",
   displayName: "halqme",
-  description: "halqme's agent plugins: Linear coordination and skills for coding and writing",
+  description:
+    "halqme's agent plugins: Linear coordination and skills for coding and writing",
   /** @type {Person} */
   owner: { name: "halqme", url: "https://github.com/halqme" },
   repository: "https://github.com/halqme/halqme-plugins",
@@ -156,16 +157,23 @@ async function loadPlugins() {
 
       if (manifest.$schema !== SCHEMA)
         problems.push(`${at}/plugin.json: $schema must be ${SCHEMA}`);
-      if (manifest.name !== dir) problems.push(`${at}/plugin.json: name must be "${dir}"`);
+      if (manifest.name !== dir)
+        problems.push(`${at}/plugin.json: name must be "${dir}"`);
       else if (!NAME_PATTERN.test(manifest.name))
-        problems.push(`${at}/plugin.json: invalid plugin name "${manifest.name}"`);
+        problems.push(
+          `${at}/plugin.json: invalid plugin name "${manifest.name}"`,
+        );
       for (const key of Object.keys(manifest))
-        if (!MANIFEST_KEYS.has(key)) problems.push(`${at}/plugin.json: unknown field "${key}"`);
+        if (!MANIFEST_KEYS.has(key))
+          problems.push(`${at}/plugin.json: unknown field "${key}"`);
       const category = manifest.extensions?.[EXTENSION]?.category;
       if (typeof category !== "string" || category.length === 0)
-        problems.push(`${at}/plugin.json: set extensions["${EXTENSION}"].category`);
+        problems.push(
+          `${at}/plugin.json: set extensions["${EXTENSION}"].category`,
+        );
       if (!skillFound) problems.push(`${at}/ has no skills/<name>/SKILL.md`);
-      if (pluginLicenseText !== license) problems.push(`${at}/LICENSE must match the root LICENSE`);
+      if (pluginLicenseText !== license)
+        problems.push(`${at}/LICENSE must match the root LICENSE`);
 
       return {
         plugin: /** @type {LoadedPlugin} */ ([dir, manifest]),
@@ -237,13 +245,18 @@ function syncReadme(readme, plugins) {
     plugins: [
       "| Plugin | What it adds |",
       "| -- | -- |",
-      ...plugins.map(([dir, p]) => `| [\`${p.name}\`](plugins/${dir}/) | ${p.description ?? ""} |`),
+      ...plugins.map(
+        ([dir, p]) =>
+          `| [\`${p.name}\`](plugins/${dir}/) | ${p.description ?? ""} |`,
+      ),
     ].join("\n"),
     install: [
       "```sh",
       "# Claude Code",
       `/plugin marketplace add ${repoSlug}`,
-      ...plugins.map(([, p]) => `/plugin install ${p.name}@${marketplace.name}`),
+      ...plugins.map(
+        ([, p]) => `/plugin install ${p.name}@${marketplace.name}`,
+      ),
       "",
       "# Codex",
       `codex plugin marketplace add ${repoSlug}   # then install from /plugins`,
@@ -255,7 +268,8 @@ function syncReadme(readme, plugins) {
     const end = `\n<!-- /sync:${name} -->`;
     const from = readme.indexOf(start);
     const to = from === -1 ? -1 : readme.indexOf(end, from + start.length);
-    if (from === -1 || to === -1) throw new Error(`README.md has no <!-- sync:${name} --> region`);
+    if (from === -1 || to === -1)
+      throw new Error(`README.md has no <!-- sync:${name} --> region`);
     readme = `${readme.slice(0, from + start.length)}${body}${readme.slice(to)}`;
   }
   return readme;
@@ -297,7 +311,9 @@ const files = new Map([
 const stale = await writeStale(files);
 
 if (check && stale.length > 0) {
-  console.error("Out of sync with plugins/*/plugin.json (run scripts/sync.js):");
+  console.error(
+    "Out of sync with plugins/*/plugin.json (run scripts/sync.js):",
+  );
   for (const path of stale) console.error(`  ${path}`);
 }
 if (!check) for (const path of stale) console.log(`wrote ${path}`);

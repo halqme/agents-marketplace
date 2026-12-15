@@ -5,7 +5,7 @@
     "url": "https://github.com/halqme"
   },
   "metadata": {
-    "description": "halqme's agent plugins"
+    "description": "halqme's agent plugins: Linear coordination and skills for coding and writing"
   },
   "plugins": [
     {
@@ -46,7 +46,7 @@
     },
     {
       "name": "unstuck-writing",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "description": "Agent skills that keep prose from getting stuck: paragraph writing, factual writing, natural Japanese, and close reading.",
       "author": {
         "name": "halqme",

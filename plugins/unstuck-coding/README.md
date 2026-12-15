@@ -14,7 +14,7 @@ For prose-writing skills, see [`unstuck-writing`](../unstuck-writing/).
 ## Install
 
 ```sh
-/plugin marketplace add halqme/plugins
+/plugin marketplace add halqme/halqme-plugins
 /plugin install unstuck-coding@halqme
 ```
 

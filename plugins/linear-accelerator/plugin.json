@@ -7,8 +7,8 @@
     "name": "halqme",
     "url": "https://github.com/halqme"
   },
-  "homepage": "https://github.com/halqme/plugins/tree/main/plugins/linear-accelerator",
-  "repository": "https://github.com/halqme/plugins",
+  "homepage": "https://github.com/halqme/halqme-plugins/tree/main/plugins/linear-accelerator",
+  "repository": "https://github.com/halqme/halqme-plugins",
   "license": "MIT",
   "keywords": [
     "linear",
@@ -20,7 +20,7 @@
     "mcp"
   ],
   "extensions": {
-    "io.github.halqme.plugins": {
+    "io.github.halqme.halqme-plugins": {
       "category": "Productivity"
     }
   }

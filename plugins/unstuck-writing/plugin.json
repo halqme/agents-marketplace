@@ -7,12 +7,19 @@
     "name": "halqme",
     "url": "https://github.com/halqme"
   },
-  "homepage": "https://github.com/halqme/plugins/tree/main/plugins/unstuck-writing",
-  "repository": "https://github.com/halqme/plugins",
+  "homepage": "https://github.com/halqme/halqme-plugins/tree/main/plugins/unstuck-writing",
+  "repository": "https://github.com/halqme/halqme-plugins",
   "license": "MIT",
-  "keywords": ["skills", "writing", "japanese", "paragraph-writing", "prose", "technical-writing"],
+  "keywords": [
+    "skills",
+    "writing",
+    "japanese",
+    "paragraph-writing",
+    "prose",
+    "technical-writing"
+  ],
   "extensions": {
-    "io.github.halqme.plugins": {
+    "io.github.halqme.halqme-plugins": {
       "category": "Productivity"
     }
   }

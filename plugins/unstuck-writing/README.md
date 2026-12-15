@@ -20,7 +20,7 @@ The plugin also starts `close-reading`, an MCP server under [`mcp/close-reading/
 The plugin's `.mcp.json` starts the server by name, so install it on `PATH` first (Go required):
 
 ```sh
-go install github.com/halqme/plugins/plugins/unstuck-writing/mcp/close-reading@latest
+go install github.com/halqme/halqme-plugins/plugins/unstuck-writing/mcp/close-reading@latest
 ```
 
 Run it with `/close-reading <file>`; the agent does not start it on its own, since reading every sentence roughly doubles the cost of a revision.
@@ -30,7 +30,7 @@ For skills used while making code changes, see [`unstuck-coding`](../unstuck-cod
 ## Install
 
 ```sh
-/plugin marketplace add halqme/plugins
+/plugin marketplace add halqme/halqme-plugins
 /plugin install unstuck-writing@halqme
 ```
 

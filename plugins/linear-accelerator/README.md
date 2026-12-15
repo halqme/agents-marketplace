@@ -85,14 +85,14 @@ Beyond the workspace document:
 
 ```sh
 # Claude Code
-/plugin marketplace add halqme/plugins
+/plugin marketplace add halqme/halqme-plugins
 /plugin install linear-accelerator@halqme
 
 # Codex
-codex plugin marketplace add halqme/plugins   # then install it from /plugins
+codex plugin marketplace add halqme/halqme-plugins   # then install it from /plugins
 
 # Cursor (local)
-git clone https://github.com/halqme/plugins ~/.cursor/halqme-plugins
+git clone https://github.com/halqme/halqme-plugins ~/.cursor/halqme-plugins
 ln -s ~/.cursor/halqme-plugins/plugins/linear-accelerator ~/.cursor/plugins/local/linear-accelerator
 ```
 
