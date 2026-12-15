@@ -1,7 +1,11 @@
 {
   "mcpServers": {
     "close-reading": {
-      "command": "close-reading"
+      "command": "go",
+      "args": [
+        "run",
+        "github.com/halqme/halqme-plugins/plugins/unstuck-writing/mcp/close-reading@latest"
+      ]
     }
   }
 }
