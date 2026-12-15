@@ -34,10 +34,12 @@ When rebuilding or revising an existing draft, read it and its accessible primar
 
 1. **Gather domain facts and extract claim hierarchy.** Inspect accessible primary sources (code, git history, specs, data) relevant to the draft's claims. Have the reader (see [Reader review](#reader-review)) read the original draft and report: what is the main point, which points support it, which are concessions or secondary, and which concrete results the author puts forward. Record this in `./draft/outline.md`.
    - If the reader cannot settle the main point, or settles on one you would not, the author's intent is ambiguous. Show the candidate overview and top level of the tree and ask the user which point leads.
-2. **Extract `topics.md` and diagnose structure.** Extract the overview and each paragraph's topic sentence (or infer its main claim) into `./draft/topics.md`, then run a reader review plus the **Skim test** (Check 1), **Cognitive rhythm check** (Check 3), and **Tree reconstruction test** (Check 8).
+2. **Extract `topics.md` and diagnose structure.** Extract the overview and each paragraph's topic sentence (or infer its main claim) into `./draft/topics.md`, then run a reader review plus the **Skim test** (Check 1), **Topic test** (Check 2), **Cognitive rhythm check** (Check 3), and **Tree reconstruction test** (Check 8).
+   - Extract what the paragraph says, not what it should say. If a paragraph argues two claims, record both; choosing one or smoothing them into a single sentence hides the defect you are looking for.
+   - Run the Topic test on the original paragraphs, not only on `topics.md`: whether two claims share one paragraph shows in the support beneath the topic sentence.
 3. **Decide whether to keep or rebuild structure.**
-   - If the Skim test, Cognitive rhythm check, and Tree reconstruction test all pass (and the claims match verified domain facts), keep the existing paragraph structure and move directly to Steps 6–7 or targeted edits.
-   - If any of them fail, return to Step 2 to rebuild the outline—preserving the original's facts and claim hierarchy—and present your structural diagnosis together with the proposed `topics.md` layout at the [User agreement gate](#user-agreement-gate) before rewriting Steps 4–7.
+   - If the Skim test, Topic test, Cognitive rhythm check, and Tree reconstruction test all pass (and the claims match verified domain facts), keep the existing paragraph structure and move directly to Steps 6–7 or targeted edits.
+   - If any of them fail, return to Step 2 to rebuild the outline—preserving the original's facts and claim hierarchy—and present your structural diagnosis together with the proposed `topics.md` layout at the [User agreement gate](#user-agreement-gate) before rewriting Steps 4–7. The one exception is a Topic test failure that is only about sentence order (support placed before its topic sentence): fix that in place.
 
 ### Step 0: [Setup & Facts] Prepare workspace and gather domain facts
 
@@ -64,6 +66,10 @@ Decompose the overview into topics small enough that each can be stated in one s
 
 - Model the blueprint as a **tree**: overview as the root, topics as trunks, topic sentences as branches, and supporting sentences as leaves (filled in at Step 4).
 - Assign one paragraph per topic, and ensure every body sentence belongs to exactly one topic; split or reassign any sentence that spans two.
+- **Apply the one-topic test to every trunk and every adjacent pair.** Judge by the support a claim needs, not by grammar or paragraph length (worked examples in [verification-guide.md](./references/verification-guide.md)):
+  - **Split** when a topic holds two questions or claims that each need their own body of evidence. Joining them in one sentence ("A, and also B") does not make them one topic. A contrast, cause, or trade-off that the same evidence supports is one claim, even in a compound sentence.
+  - **Fold into the parent** when a would-be topic is only a procedural detail or a single fact—an exclusion threshold, an aggregation rule—that answers What/Why/How for another topic. Make it a supporting sentence there, or a table or list entry if the parent grows long. It earns its own paragraph only when the document has to argue for it as a point in its own right.
+  - **Merge** adjacent topics that are two halves of one claim, such as a fact and the restatement that says what it means.
 - **Bind each topic to its domain facts.** Under each trunk in `./draft/outline.md`, note which verified primary facts (and source pointers) will support it, and mark any unverified facts or domain decisions explicitly so they are resolved with the user rather than guessed.
 
 ### Step 3: [Layout & Rhythm] Write the topic-sentence layout (`topics.md`)
@@ -82,7 +88,7 @@ Sentences fall into four types; only **abstract factual statements** and **argua
 Match every topic sentence's granularity to its corresponding item in the overview.
 
 - A topic sentence must make sense when read right after the previous topic sentence, without the supporting sentences in between. A demonstrative that points back to earlier topic sentences ("these two problems") is fine, because a skimming reader has just read them. When the referent appears only in the previous paragraph's support, name it instead ("the manual approval step").
-- Keep each topic sentence to its one claim, stated plainly. Do not pack background, cause, and result into it; that context belongs in the overview or supporting sentences.
+- Keep each topic sentence to its one claim, stated plainly. Do not pack background, cause, and result into it; that context belongs in the overview or supporting sentences. If a topic sentence resists this because it carries two claims, or only a detail of its neighbor's claim, the topic is wrong, not the wording: return to the one-topic test in Step 2.
 - Do not introduce a label, option name, or term in a topic sentence before the reader knows what it stands for.
 - **Shape cognitive rhythm at the `topics.md` level.** Rhythm is movement in the reader's understanding, not mechanical sentence-length variation or rhetorical drama. Read the topic sentences in sequence and check whether consecutive paragraphs do the exact same cognitive job (making the piece flat or uniformly dense). Where the subject genuinely supports it, let the progression move through meaningful shifts such as:
   - observation → interpretation
@@ -90,6 +96,7 @@ Match every topic sentence's granularity to its corresponding item in the overvi
   - problem → attempted explanation → resolution
   - framing → example → implication
   - confidence → genuine uncertainty → clarified boundary
+  - These shifts connect separate topics. When the second part has no evidence of its own—an interpretation that only says what the observation means—both belong in one paragraph.
   - Never invent questions, uncertainty, conflict, surprise, or contrast just for dynamism. A plain direct sequence is better than artificial drama.
 - Save the overview and the topic sentences, in order and with nothing else, to `./draft/topics.md`, and run the first **reader review** on it.
 
@@ -156,7 +163,8 @@ Do not give it the overview you intended, the tree outline, the brief, or the so
 1. Summarize, in its own words, the document's conclusion and the line of reasoning that leads to it.
 2. Point to each topic sentence where it could not tell what was being claimed, or why that claim comes next.
 3. Point to any stretch where consecutive topic sentences feel repetitive, flat, or do the same job.
-4. List every term, label, or reference it met before learning what it meant.
+4. Point to any topic sentence that holds two different claims or questions, any consecutive topic sentences that really make one point between them, and any topic sentence that is only a procedural detail of another.
+5. List every term, label, or reference it met before learning what it meant.
 
 Compare the reader's summary with your overview. A mismatch is a structural defect: return to Step 1, 2, or 3, not to wording.
 
@@ -164,23 +172,24 @@ Compare the reader's summary with your overview. A mismatch is a structural defe
 
 1. Where it lost the connection between adjacent paragraphs.
 2. Where a sentence or paragraph felt off-topic, out of order, or repetitive.
-3. Where it was tempted to skip ahead, and why.
-4. Its summary of the conclusion, as in the first review.
-5. When revising an existing draft: the same main-point question it answered for the original. Compare the two answers. A point promoted, demoted, or dropped relative to the agreed claim hierarchy is a structural defect, even if every fact is still present.
+3. Any paragraph where the subject changes partway through, or where two separate points are mixed.
+4. Where it was tempted to skip ahead, and why.
+5. Its summary of the conclusion, as in the first review.
+6. When revising an existing draft: the same main-point question it answered for the original. Compare the two answers. A point promoted, demoted, or dropped relative to the agreed claim hierarchy is a structural defect, even if every fact is still present.
 
-**Acting on reports.** Record each report and your response in `./draft/check.md`. Fix structural problems at the responsible step (see the rollback map in [verification-guide.md](./references/verification-guide.md)), then have the reader read the revised file again. Follow the circuit breaker above rather than patching indefinitely.
+**Acting on reports.** Record each report and your response in `./draft/check.md`. When the reader questions whether a paragraph has one topic, settle it with the one-topic test in Step 2 and record the reason if you keep the paragraph as it is. Fix structural problems at the responsible step (see the rollback map in [verification-guide.md](./references/verification-guide.md)), then have the reader read the revised file again. Follow the circuit breaker above rather than patching indefinitely.
 
 ## Structural verification
 
 Verify the finished draft against all eight checks below (templates and the rollback map live in [verification-guide.md](./references/verification-guide.md)). When any check fails, return to the responsible step rather than patching surface wording.
 
 1. **Skim test**: Extract only the overview and every paragraph's topic sentence. Confirm that reading them alone conveys the conclusion and logical flow.
-2. **Topic test**: Name the single topic of each paragraph and check sentence order. Confirm that no paragraph mixes two topics and no supporting detail precedes its topic sentence.
+2. **Topic test**: Name the single topic of each paragraph, apply the one-topic test from Step 2, and check sentence order. Confirm that no paragraph mixes two topics, no adjacent paragraphs share one, no procedural detail or single fact stands as its own topic, and no supporting detail precedes its topic sentence.
 3. **Cognitive rhythm check**: Map the cognitive role of each topic sentence (observation, claim, evidence, qualification, example, resolution, etc.). Confirm that consecutive paragraphs do not stall in the same flat role without reason, and that no artificial drama was invented.
 4. **Transition test**: Explain the logical link between every pair of adjacent paragraphs without filler transitions or meta-commentary. Confirm that every link reflects sound topic order and assignment.
 5. **Known-to-new test**: Inspect the opening of each sentence. Confirm that sentences start with known information rather than abrupt new concepts or unfamiliar proper nouns.
 6. **Emphasis test**: Inspect the end of each sentence and each paragraph. Confirm that the unit's most important point sits in the emphasis position.
-7. **Granularity test**: List all topic sentences in a table and check **correspondence** (1-to-1 coverage with overview items), **uniformity** (no outlier that is overly concrete or overly abstract), and **support balance** (no prose-only paragraph with far too many or too few supporting sentences; treat a table, list, or figure as part of a paragraph's support).
+7. **Granularity test**: List all topic sentences in a table and check **correspondence** (1-to-1 coverage with overview items), **uniformity** (no outlier that is overly concrete or overly abstract), and **support balance** (no prose-only paragraph with far too many or too few supporting sentences, and no concrete rule or single fact padded with a few sentences to look like a paragraph; treat a table, list, or figure as part of a paragraph's support).
 8. **Tree reconstruction test**: Rebuild the tree diagram from the finished text and compare it with the Step 2 outline. Confirm there are no isolated supporting sentences, no unsupported topic sentences, no sharply unbalanced sibling branches, and that any carry-over chain rejoins the main tree.
 
 Write the results of the eight checks to `./draft/check.md` alongside the reader reports.
@@ -198,7 +207,7 @@ Finish only when all of the following hold:
 - The latest reader review's summary matches the overview, and no structural issue from it remains open.
 - When revising, the rewrite's main point and claim hierarchy match the agreed layout.
 - The overview and topic sentences alone carry the conclusion, logical flow, and natural cognitive rhythm without manufactured drama.
-- Every paragraph has one topic, a valid topic sentence, and What/Why/How support (in prose, or via a table, list, or figure with prose limited to interpretation, causality, or exceptions) in one consistent order.
+- Every paragraph passes the one-topic test and has a valid topic sentence and What/Why/How support (in prose, or via a table, list, or figure with prose limited to interpretation, causality, or exceptions) in one consistent order.
 - Adjacent transitions are clear without filler or meta-commentary, and peer paragraphs share direction, granularity, and internal order.
 - Sentences and paragraphs move from known to new with key points in emphasis positions.
 - All eight structural checks pass.

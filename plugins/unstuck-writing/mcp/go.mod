@@ -1,4 +1,4 @@
-module github.com/halqme/plugins/plugins/unstuck-writing/mcp
+module github.com/halqme/halqme-plugins/plugins/unstuck-writing/mcp
 
 go 1.27.4
 

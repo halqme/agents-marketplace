@@ -5,7 +5,7 @@
     "url": "https://github.com/halqme"
   },
   "metadata": {
-    "description": "halqme's agent plugins: Linear coordination and skills for coding and writing"
+    "description": "halqme's agent plugins"
   },
   "plugins": [
     {
@@ -16,8 +16,8 @@
         "name": "halqme",
         "url": "https://github.com/halqme"
       },
-      "homepage": "https://github.com/halqme/plugins/tree/main/plugins/linear-accelerator",
-      "repository": "https://github.com/halqme/plugins",
+      "homepage": "https://github.com/halqme/halqme-plugins/tree/main/plugins/linear-accelerator",
+      "repository": "https://github.com/halqme/halqme-plugins",
       "license": "MIT",
       "keywords": [
         "linear",
@@ -38,8 +38,8 @@
         "name": "halqme",
         "url": "https://github.com/halqme"
       },
-      "homepage": "https://github.com/halqme/plugins/tree/main/plugins/unstuck-coding",
-      "repository": "https://github.com/halqme/plugins",
+      "homepage": "https://github.com/halqme/halqme-plugins/tree/main/plugins/unstuck-coding",
+      "repository": "https://github.com/halqme/halqme-plugins",
       "license": "MIT",
       "keywords": ["skills", "coding", "testing", "git", "documentation"],
       "source": "./plugins/unstuck-coding"
@@ -52,8 +52,8 @@
         "name": "halqme",
         "url": "https://github.com/halqme"
       },
-      "homepage": "https://github.com/halqme/plugins/tree/main/plugins/unstuck-writing",
-      "repository": "https://github.com/halqme/plugins",
+      "homepage": "https://github.com/halqme/halqme-plugins/tree/main/plugins/unstuck-writing",
+      "repository": "https://github.com/halqme/halqme-plugins",
       "license": "MIT",
       "keywords": [
         "skills",
